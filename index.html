@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yojana Saathi</title>
+<style>
+:root{--bg:#fff8ef;--fg:#2b1d0e;--card:#fff;--ac:#e07a1f;--bd:#f0d9bd}
+@media(prefers-color-scheme:dark){:root{--bg:#1c140c;--fg:#f6ead9;--card:#2a1e12;--bd:#4a3520}}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:16px;max-width:560px;margin:auto}
+h1{color:var(--ac);margin-bottom:4px}label{display:block;margin:10px 0 4px;font-weight:600}
+input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);font-size:16px;box-sizing:border-box}
+button{background:var(--ac);color:#fff;border:0;padding:12px;border-radius:8px;font-size:16px;width:100%;margin-top:14px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-top:12px}
+.c h3{margin:0 0 6px}.c button{width:auto;padding:6px 12px;font-size:14px;margin:6px 8px 0 0}a{color:var(--ac)}
+</style></head><body>
+<h1>Yojana Saathi</h1><p>Find government schemes you qualify for.</p>
+<label>Language</label>
+<select id="lang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="te">తెలుగు</option><option value="ta">தமிழ்</option><option value="bn">বাংলা</option><option value="mr">मराठी</option></select>
+<label>Age</label><input id="age" type="number" min="1" max="110">
+<label>Annual family income (Rs)</label><input id="income" type="number" min="0">
+<label>Gender</label><select id="gender"><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select>
+<label>Occupation</label><select id="occ"><option value="farmer">Farmer</option><option value="student">Student</option><option value="self-employed">Self-employed</option><option value="salaried">Salaried</option><option value="unemployed">Unemployed</option><option value="homemaker">Homemaker</option></select>
+<button id="go">Check my schemes</button>
+<div id="out"></div>
+<script>
+const API_URL = "PASTE_YOUR_API_URL_HERE"; // from `sam deploy` output
+const $ = id => document.getElementById(id);
+const vc = {en:"en-IN",hi:"hi-IN",te:"te-IN",ta:"ta-IN",bn:"bn-IN",mr:"mr-IN"};
+function speak(t){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=vc[$("lang").value];speechSynthesis.speak(u);}
+$("go").onclick = async () => {
+  const out = $("out"); out.textContent = "Checking...";
+  try {
+    const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({age:$("age").value, income:$("income").value, gender:$("gender").value, occupation:$("occ").value, lang:$("lang").value})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Error");
+    out.innerHTML = "";
+    if (!d.schemes.length) out.textContent = "No matching schemes found.";
+    d.schemes.forEach(s => {
+      const c = document.createElement("div"); c.className = "c";
+      const h = document.createElement("h3"); h.textContent = s.name;
+      const p = document.createElement("p"); p.textContent = s.benefit;
+      const q = document.createElement("p"); q.textContent = s.how;
+      const b = document.createElement("button"); b.textContent = "🔊 Read aloud"; b.onclick = () => speak(s.name + ". " + s.benefit + " " + s.how);
+      const a = document.createElement("a"); a.href = s.link; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Official site";
+      c.append(h, p, q, b, a); out.append(c);
+    });
+  } catch (e) { out.textContent = "Something went wrong: " + e.message; }
+};
+</script></body></html>

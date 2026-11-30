@@ -1,0 +1,36 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Yojana Saathi - scheme eligibility assistant (Free Tier friendly)
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowMethods: [POST, OPTIONS]
+        AllowHeaders: [content-type]
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{AttributeName: id, AttributeType: S}]
+      KeySchema: [{AttributeName: id, KeyType: HASH}]
+  Fn:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Handler: app.handler
+      CodeUri: backend/
+      Timeout: 15
+      Environment: {Variables: {TABLE: !Ref Table}}
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref Table}
+        - Statement:
+            - {Effect: Allow, Action: translate:TranslateText, Resource: '*'}
+      Events:
+        Check:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /check, Method: post}
+Outputs:
+  ApiUrl: {Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/check'}
+  TableName: {Value: !Ref Table}
